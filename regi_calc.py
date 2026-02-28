@@ -1,49 +1,90 @@
-# --- 設定：翌日に残す（釣銭準備金）の枚数 ---
-# 必要に応じて枚数を書き換えてください
-NEXT_DAY_CASH = {
-    10000: 0,
-    5000: 10,
-    1000: 25,
-    500: 25,
-    100: 25,
-    50: 26,
-    10: 25,
-    5: 25,
-    1: 25
-}
+def calculate_regi():
+    print("=== レジ締め・回収額計算ツール (設定固定版) ===")
 
-def calculate_sales():
-    print("--- レジ締め計算アプリ ---")
+    # ==========================================
+    # --- 設定：ここを自分の運用に合わせて書き換えてください ---
+    # ==========================================
     
-    # 準備金の合計を計算
-    reserve_total = sum(unit * count for unit, count in NEXT_DAY_CASH.items())
-    
-    try:
-        # 今日のレジ内総額を入力
-        total_in_drawer = int(input("レジ内の合計金額を入力してください（円）: "))
-        
-        # 売上の計算
-        sales = total_in_drawer - reserve_total
-        
-        print("\n" + "="*30)
-        print(f"【結果報告】")
-        print(f"レジ内の総額　: {total_in_drawer:,} 円")
-        print(f"明日の準備金　: {reserve_total:,} 円")
-        print("-" * 30)
-        
-        if sales >= 0:
-            print(f"本日の売上（回収額）: {sales:,} 円")
-        else:
-            print(f"警告: 準備金より少ないです（不足: {abs(sales):,} 円）")
-            
-        print("\n【明日に残す枚数内訳】")
-        for unit, count in NEXT_DAY_CASH.items():
-            if count > 0:
-                print(f"{unit:>5}円玉・札: {count}枚")
-        print("="*30)
+    # 1. 明日の朝、絶対にレジに残したい【合計金額】（準備金）
+    TARGET_RESERVE_TOTAL = 100000  # 例: 33,000円
 
-    except ValueError:
-        print("数字を正しく入力してください。")
+    # 2. 各金種で最低限残しておきたい【枚数】
+    #（これより多ければ残し、少なければ今ある分だけ残します）
+    MIN_RESERVE_COUNTS = {
+        10000: 0,
+        5000: 10,
+        1000: 25,
+        500: 25,
+        100: 25,
+        50: 26,
+        10: 25,
+        5: 25,
+        1: 25
+    }
+    # ==========================================
+
+    units = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1]
+    
+    # 今レジにある枚数を入力
+    print(f"\n[入力] 今レジにある【枚数】を入力してください（目標残高: {TARGET_RESERVE_TOTAL:,}円）：")
+    current_counts = {}
+    total_in_drawer = 0
+    for u in units:
+        try:
+            val = input(f"  {u:>5}円札・玉の枚数: ").strip()
+            count = int(val) if val else 0
+        except ValueError:
+            count = 0
+        current_counts[u] = count
+        total_in_drawer += u * count
+
+    print(f"\n現在のレジ内総額: {total_in_drawer:,} 円")
+
+    # --- 計算ロジック ---
+    
+    # まず最低枚数を確保する（今ある枚数を超えない範囲で）
+    final_reserve_counts = {u: min(current_counts[u], MIN_RESERVE_COUNTS[u]) for u in units}
+    current_reserve_sum = sum(u * count for u, count in final_reserve_counts.items())
+
+    if current_reserve_sum > TARGET_RESERVE_TOTAL:
+        print(f"\n❌ エラー: 最低枚数の合計 ({current_reserve_sum:,}円) が目標金額 ({TARGET_RESERVE_TOTAL:,}円) を超えています。")
+        print("設定の MIN_RESERVE_COUNTS を減らすか、TARGET_RESERVE_TOTAL を増やしてください。")
+        return
+
+    # 目標金額ぴったりになるまで、大きいお札から順に「余っている枚数」を準備金に回す
+    for u in units:
+        remaining_needed = TARGET_RESERVE_TOTAL - current_reserve_sum
+        if remaining_needed <= 0:
+            break
+        
+        available_extra = current_counts[u] - final_reserve_counts[u]
+        num_to_add = min(available_extra, remaining_needed // u)
+        
+        final_reserve_counts[u] += num_to_add
+        current_reserve_sum += u * num_to_add
+
+    # 結果の表示
+    print("\n" + "="*45)
+    if current_reserve_sum == TARGET_RESERVE_TOTAL:
+        print(f"✅ 目標金額 {TARGET_RESERVE_TOTAL:,} 円 ぴったりに調整完了")
+    else:
+        print(f"⚠️ 目標 {TARGET_RESERVE_TOTAL:,} 円に対し、{current_reserve_sum:,} 円しか確保できませんでした。")
+        print(f"   (不足額: {TARGET_RESERVE_TOTAL - current_reserve_sum:,} 円)")
+
+    print("-" * 45)
+    print(f"{'金種':<8} | {'レジに残す(枚)':<10} | {'回収する(枚)':<10}")
+    print("-" * 45)
+    
+    total_collect = 0
+    for u in units:
+        reserve = final_reserve_counts[u]
+        collect = current_counts[u] - reserve
+        total_collect += u * collect
+        print(f"{u:>5}円   | {reserve:>12}枚 | {collect:>12}枚")
+        
+    print("-" * 45)
+    print(f"本日回収（売上）する合計金額: {total_collect:,} 円")
+    print("="*45)
 
 if __name__ == "__main__":
-    calculate_sales()
+    calculate_regi()
