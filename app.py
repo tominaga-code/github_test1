@@ -1,5 +1,15 @@
 import streamlit as st
 
+# --- 1. メニューとフッターを隠すCSSの設定 ---
+hide_streamlit_style = """
+            <style>
+            #MainMenu {visibility: hidden;}
+            footer {visibility: hidden;}
+            header {visibility: hidden;} /* 上部のバーも消したい場合はこれ追加 */
+            </style>
+            """
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+
 st.title("🏦 レジ締め・回収額計算ツール")
 
 # --- 設定（サイドバーで変更できるようにすると便利） ---
