@@ -12,35 +12,6 @@ st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
 st.title("🏦 レジ締め・回収額計算ツール")
 
-# # --- 設定（サイドバーで変更できるようにすると便利） ---
-# with st.sidebar:
-#     st.header("基本設定")
-#     target_total = st.number_input("目標準備金 (円)", value=100000, step=1000)
-    
-#     st.subheader("最低確保枚数")
-#     min_counts = {
-#         10000: st.number_input("1万 (枚)", value=0),
-#         5000: st.number_input("5千 (枚)", value=10),
-#         1000: st.number_input("1千 (枚)", value=25),
-#         500: st.number_input("500 (枚)", value=25),
-#         100: st.number_input("100 (枚)", value=25),
-#         50: st.number_input("50 (枚)", value=26),
-#         10: st.number_input("10 (枚)", value=25),
-#         5: st.number_input("5 (枚)", value=25),
-#         1: st.number_input("1 (枚)", value=25),
-#     }
-
-# # --- 入力エリア ---
-# st.header("今日のレジ内枚数")
-# units = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1]
-# current_counts = {}
-
-# # 3列に分けて入力フォームを並べる
-# cols = st.columns(3)
-# for i, u in enumerate(units):
-#     with cols[i % 3]:
-#         current_counts[u] = st.number_input(f"{u:,}円", min_value=0, value=0, key=f"unit_{u}")
-
 # --- 設定エリア（スマホで見落とさないよう、開閉式にする） ---
 with st.expander("⚙️ 基本設定（目標金額・最低枚数）"):
     target_total = st.number_input("目標準備金 (円)", value=100000, step=1000)
@@ -50,9 +21,12 @@ with st.expander("⚙️ 基本設定（目標金額・最低枚数）"):
     set_cols = st.columns(2)
     min_counts = {}
     units = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1]
-    for i, u in enumerate(units):
-        with set_cols[i % 2]:
-            min_counts[u] = st.number_input(f"{u:,}円の最低枚数", value=25 if u < 1000 else 0, key=f"min_{u}")
+    # for i, u in enumerate(units):
+    #     with set_cols[i % 2]:
+    #         min_counts[u] = st.number_input(f"{u:,}円の最低枚数", value=25 if u < 1000 else 0, key=f"min_{u}")
+
+    for u in units:
+        min_counts[u] = st.number_input(f"{u:,}円の最低枚数", value=25 if u < 1000 else 0, key=f"min_{u}")
 
 st.divider()
 
